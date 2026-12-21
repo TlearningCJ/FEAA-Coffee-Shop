@@ -165,18 +165,26 @@
       bukaBayar(pesanan);
     });
   }
-  const qr = kode => { let s = [...kode].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const r = () => (s = (s * 1103515245 + 12345) >>> 0) / 4294967296; const n = 25; let d = ''; const fin = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#0b2545"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#0b2545"/>`; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) continue; if (r() > .52) d += `M${x} ${y}h1v1h-1z`; } return `<svg class="qr-contoh" viewBox="-1 -1 27 27" role="img" aria-label="${t('Kode QR contoh, tidak bisa dipakai membayar', 'Sample QR code, cannot be used to pay')}"><path d="${d}" fill="#0b2545"/>${fin(0, 0)}${fin(18, 0)}${fin(0, 18)}</svg>`; };
+  const BANK = [['bca', 'BCA', '39358'], ['bri', 'BRI', '88810'], ['mandiri', 'Mandiri', '89508'], ['bni', 'BNI', '98808'], ['bsi', 'BSI', '90024']];
+  const va = (awal, p) => `${awal} ${p.kode.slice(4)} ${String(p.total).slice(-4).padStart(4, '0')} 01`;
   function bukaBayar(p) {
     const m = $('#modal-bayar'), isi = $('[data-modal-isi]', m);
     const metode = { qris: 'QRIS', transfer: t('Transfer bank', 'Bank transfer'), ewallet: t('Dompet digital', 'E-wallet'), kedai: t('Bayar di kedai', 'Pay at the shop') }[p.bayar];
     const badan = {
-      qris: `${qr(p.kode)}<p>${t('Pindai dengan aplikasi bank atau dompet digital. Kode ini hanya contoh dan tidak bisa dipakai membayar.', 'Scan with a bank or e-wallet app. This code is a sample and cannot take payment.')}</p>`,
-      transfer: `<p>${t('Nomor virtual account contoh', 'Sample virtual account number')}</p><p class="va">8808 ${p.kode.slice(4)} 0000 ${String(p.total).slice(-4).padStart(4, '0')}</p><p class="kecil-t">${t('Bukan nomor rekening sungguhan. Jangan mentransfer uang.', 'Not a real account. Do not transfer money.')}</p>`,
-      ewallet: `<p>${t('Pada aplikasi sungguhan, pelanggan diarahkan ke aplikasi dompet digital untuk menyetujui pembayaran.', 'In a live app, customers are sent to their e-wallet app to approve the payment.')}</p>`,
+      qris: `<img class="qr-feaa" src="${document.querySelector('link[href$="style.css"]').getAttribute('href').replace('style.css', 'qris.png')}" width="720" height="720" alt="${t('Kode QRIS FEAA Coffee', 'FEAA Coffee QRIS code')}"><p>${t('Pindai dengan aplikasi bank atau dompet digital, lalu masukkan nominal sesuai total pesanan.', 'Scan with a bank or e-wallet app, then enter the order total as the amount.')}</p>`,
+      transfer: `<p>${t('Pilih bank tujuan virtual account', 'Choose the bank for your virtual account')}</p><div class="bank-p" role="group" aria-label="${t('Pilih bank', 'Choose a bank')}">${BANK.map(([id, n], i) => `<button type="button" class="bank-b" data-bank="${id}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div><p class="kecil-t" data-bank-nama>${t('Virtual account', 'Virtual account')} ${BANK[0][1]}</p><p class="va" data-va>${va(BANK[0][2], p)}</p><p class="kecil-t">${t('Bukan nomor rekening sungguhan. Jangan mentransfer uang.', 'Not a real account. Do not transfer money.')}</p>`,
+      ewallet: `<img class="qr-feaa" src="${document.querySelector('link[href$="style.css"]').getAttribute('href').replace('style.css', 'qris.png')}" width="720" height="720" alt="${t('Kode QRIS FEAA Coffee', 'FEAA Coffee QRIS code')}"><p>${t('Buka aplikasi dompet digitalmu (GoPay, OVO, DANA, ShopeePay, atau LinkAja), pindai QRIS ini, lalu masukkan nominal sesuai total pesanan.', 'Open your e-wallet app (GoPay, OVO, DANA, ShopeePay, or LinkAja), scan this QRIS, then enter the order total as the amount.')}</p>`,
       kedai: `<p>${t('Bayar tunai atau kartu debit saat mengambil pesanan. Sebutkan kode pesananmu di kasir.', 'Pay by cash or debit card when you collect. Give your order code at the counter.')}</p>`,
     }[p.bayar];
     isi.innerHTML = `<span class="lbl">${t('Simulasi pembayaran', 'Payment simulation')}</span><h2 id="mb-j">${metode}</h2><p>${t('Kode pesanan', 'Order code')} <b>${p.kode}</b> · Total <b>${rp(p.total)}</b></p>${badan}<div class="aksi"><button class="tombol" type="button" data-lunas>${p.bayar === 'kedai' ? t('Kirim pesanan', 'Place order') : t('Tandai sudah dibayar', 'Mark as paid')}</button><button class="tombol garis" type="button" data-batal>${t('Batal', 'Cancel')}</button></div>`;
     m.hidden = false; $('[data-lunas]', m).focus();
+    $$('[data-bank]', m).forEach(b => b.addEventListener('click', () => {
+      const x = BANK.find(k => k[0] === b.dataset.bank);
+      $$('[data-bank]', m).forEach(k => k.setAttribute('aria-pressed', String(k === b)));
+      $('[data-va]', m).textContent = va(x[2], p);
+      $('[data-bank-nama]', m).textContent = `${t('Virtual account', 'Virtual account')} ${x[1]}`;
+      p.bank = x[1];
+    }));
     $('[data-batal]', m).onclick = () => { m.hidden = true; toast(t('Pembayaran dibatalkan. Pesanan belum dibuat', 'Payment cancelled. No order was placed'), 'gagal'); };
     m.onclick = e => { if (e.target === m) $('[data-batal]', m).click(); };
     $('[data-lunas]', m).onclick = () => {
@@ -271,7 +279,7 @@
   const dorg = $('#data-org');
   if (dorg) {
     const D = JSON.parse(dorg.textContent), box = $('[data-org-detail]');
-    const pilih = id => { const x = D[id]; $$('[data-org]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.org === id))); box.innerHTML = `<h3>${x.n}</h3><div><h4>${t('Peran', 'Role')}</h4><p>${x.r}</p><p class="kecil-t">${x.j} ${t('orang', x.j > 1 ? 'people' : 'person')}</p></div><div><h4>${t('Tugas dan tanggung jawab', 'Duties and responsibilities')}</h4><ul class="poin">${x.tg.map(y => `<li>${y}</li>`).join('')}</ul></div><div><h4>${t('Koordinasi', 'Coordination')}</h4><p>${x.k}</p></div>`; };
+    const pilih = id => { const x = D[id]; $$('[data-org]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.org === id))); box.innerHTML = `<h3>${x.j}, ${x.n}</h3><div><h4>${t('Peran', 'Role')}</h4><p>${x.r}</p><p class="kecil-t">${t('Dijabat oleh', 'Held by')} ${x.j}</p></div><div><h4>${t('Tugas dan tanggung jawab', 'Duties and responsibilities')}</h4><ul class="poin">${x.tg.map(y => `<li>${y}</li>`).join('')}</ul></div><div><h4>${t('Koordinasi', 'Coordination')}</h4><p>${x.k}</p></div>`; };
     $$('[data-org]').forEach(b => b.addEventListener('click', () => pilih(b.dataset.org)));
     pilih('direktur');
   }
