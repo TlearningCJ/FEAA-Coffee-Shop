@@ -87,6 +87,30 @@
     }, { passive: true });
     document.documentElement.addEventListener('mouseleave', () => { tx = 0; ty = 0; minta(); });
   }
+  /* Cami: goyang pelan di layar sentuh, melompat dan ganti pesan saat diketuk atau diklik */
+  if (camiHero) {
+    const gb = $('.cami-gelembung'), diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sentuh = !matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const PESAN = [
+      [t('Hai, aku Cami!', 'Hi, I\'m Cami!'), t('Camar penjaga kedai FEAA. Aku temani kamu keliling website ini.', 'FEAA\'s seagull host. I\'ll show you around this website.')],
+      [t('Lagi dikejar deadline?', 'Chasing a deadline?'), t('Blue Wave Latte siap menemani sampai tugasmu beres.', 'A Blue Wave Latte will keep you going until it\'s done.')],
+      [t('Malas antre?', 'Hate queuing?'), t('Pesan dari ponsel, lalu ambil di rak tanpa menunggu.', 'Order from your phone and pick it up from the shelf.')],
+      [t('Mau jajan hemat?', 'Want to save a little?'), t('Setiap Rp10.000 dapat satu poin FEAA Rewards.', 'Every Rp10,000 earns one FEAA Rewards point.')],
+      [t('Bingung mulai dari mana?', 'Not sure where to start?'), t('Ketuk tombol aku di pojok kiri bawah, nanti aku antar.', 'Tap my button in the bottom-left corner and I\'ll take you there.')],
+    ];
+    let i = 0;
+    const ulang = (el, k) => { el.classList.remove(k); void el.offsetWidth; el.classList.add(k); };
+    [[camiHero, 'lompat'], [gb, 'ganti']].forEach(([el, k]) => el && el.addEventListener('animationend', e => { if (e.animationName !== 'cami-ayun' && e.animationName !== 'cami-melayang') el.classList.remove(k); }));
+    if (sentuh && !diam) camiHero.closest('.hero-cami').classList.add('cami-idle');
+    if (sentuh && gb) $('span', gb).textContent += ' ' + t('Ketuk aku!', 'Tap me!');
+    const sapa = () => {
+      i = (i + 1) % PESAN.length;
+      if (gb) { $('b', gb).textContent = PESAN[i][0]; $('span', gb).textContent = PESAN[i][1]; if (!diam) ulang(gb, 'ganti'); }
+      if (!diam) ulang(camiHero, 'lompat');
+    };
+    camiHero.addEventListener('click', sapa);
+    camiHero.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sapa(); } });
+  }
   const ke = $('.ke-atas');
   const cekGulir = () => { if (ke) ke.hidden = scrollY < 600; };
   addEventListener('scroll', cekGulir, { passive: true }); cekGulir();
