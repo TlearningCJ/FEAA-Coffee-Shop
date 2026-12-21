@@ -45,6 +45,48 @@
   addEventListener('resize', () => { if (innerWidth > 1100 && laci && !laci.hidden) setLaci(false); });
 
   /* Tombol kembali ke atas */
+  /* Cami, maskot pemandu */
+  const cami = $('[data-cami]');
+  if (cami) {
+    const panel = $('.cami-panel', cami), buka = $('[data-cami-buka]', cami), sapa = $('[data-cami-sapa]', cami);
+    const atur = on => { panel.hidden = !on; buka.setAttribute('aria-expanded', String(on)); cami.classList.toggle('buka', on); if (on) { sapa.hidden = true; try { localStorage.setItem('feaa-cami', '1'); } catch (e) {} } };
+    buka.addEventListener('click', () => atur(panel.hidden));
+    $('[data-cami-tutup]', cami).addEventListener('click', () => { atur(false); buka.focus(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { atur(false); buka.focus(); } });
+    document.addEventListener('click', e => { if (!panel.hidden && !cami.contains(e.target)) atur(false); });
+    $$('.cami-jalan a', cami).forEach(l => l.addEventListener('click', () => atur(false)));
+    const heroCami = $('.hero-maskot');
+    if (heroCami && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { const lihat = e.isIntersecting; cami.classList.toggle('sembunyi', lihat && panel.hidden); if (lihat) sapa.hidden = true; }).observe(heroCami);
+    let sudah = false; try { sudah = localStorage.getItem('feaa-cami') === '1'; } catch (e) {}
+    if (!sudah) { setTimeout(() => { if (panel.hidden) sapa.hidden = false; }, 1800); setTimeout(() => { sapa.hidden = true; }, 9000); }
+  }
+  /* Cami di Beranda menoleh dan condong mengikuti kursor */
+  const camiHero = $('.hero-maskot');
+  if (camiHero && matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let tx = 0, ty = 0, x = 0, y = 0, jalan = false;
+    const gelembung = $('.cami-gelembung');
+    const gerak = () => {
+      x += (tx - x) * 0.12; y += (ty - y) * 0.12;
+      camiHero.style.transform = `perspective(700px) translate(${(x * 26).toFixed(2)}px, ${(y * 12).toFixed(2)}px) rotate(${(x * 10).toFixed(2)}deg) rotateY(${(x * 20).toFixed(2)}deg) rotateX(${(-y * 10).toFixed(2)}deg)`;
+      if (gelembung) {
+        /* Gelembung ikut kepala Cami: geser + efek miring dari poros di kaki */
+        const sudut = x * 10 * Math.PI / 180, tinggi = camiHero.offsetHeight * 0.72;
+        const gx = x * 26 + Math.sin(sudut) * tinggi, gy = y * 12 + (1 - Math.cos(sudut)) * tinggi + y * 6;
+        gelembung.style.transform = `translate(${gx.toFixed(2)}px, ${gy.toFixed(2)}px) rotate(${(x * 3).toFixed(2)}deg)`;
+      }
+      if (Math.abs(tx - x) > 0.001 || Math.abs(ty - y) > 0.001) requestAnimationFrame(gerak); else jalan = false;
+    };
+    const minta = () => { if (!jalan) { jalan = true; requestAnimationFrame(gerak); } };
+    document.addEventListener('pointermove', e => {
+      const r = camiHero.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const cx = r.left + r.width / 2, cy = r.top + r.height * 0.3;
+      tx = Math.max(-1, Math.min(1, (e.clientX - cx) / (innerWidth / 2.6)));
+      ty = Math.max(-1, Math.min(1, (e.clientY - cy) / (innerHeight / 2.4)));
+      minta();
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', () => { tx = 0; ty = 0; minta(); });
+  }
   const ke = $('.ke-atas');
   const cekGulir = () => { if (ke) ke.hidden = scrollY < 600; };
   addEventListener('scroll', cekGulir, { passive: true }); cekGulir();
